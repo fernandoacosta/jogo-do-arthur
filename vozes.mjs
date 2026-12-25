@@ -12,7 +12,7 @@ mkdirSync('vozes', { recursive: true }); const F = 'vozes/textos.json', feitas =
 for (const [id, [q, t, ler]] of Object.entries(FALAS)) if (!so && (refaz.length ? refaz.includes(id) : feitas[id] !== marca(id, q, ler || t) || !existsSync(`vozes/${id}.m4a`))) fila.push([id, q, ler || t]);
 if (fila.length && !mac) chave = (await import(pathToFileURL(`${homedir()}/codes/scripts/lib/keychain.mjs`))).getKey('ELEVENLABS_API_KEY');
 // corta o silêncio das pontas e deixa todas na mesma altura
-const corta = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse';
+const corta = 'silenceremove=start_periods=1:start_threshold=-58dB:start_silence=0.08,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse';
 async function grava([id, q, t]) {
   const a = `${tmpdir()}/fala-${process.pid}-${id}.${mac ? 'aiff' : 'mp3'}`, m = `vozes/${id}.m4a`;
   if (mac) { x('say', ['-v', MAC[q][0], '-r', String(MAC[q][1]), '-o', a, t]); x('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '48000', a, m]); }
