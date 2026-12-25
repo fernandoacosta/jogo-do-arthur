@@ -1,0 +1,59 @@
+// Parque: ossinhos, esconde-esconde nas moitas, bolinha e a estrela enterrada.
+import * as THREE from 'three';
+import { V, sin, cos, abs, min, max, PI, hypot, atan2, mist, suave, sorte, osso, placa, Monte, geo, peca } from '../base.js';
+import { moita } from '../cenarios.js';
+import { sapo } from '../bichos.js';
+import { som } from '../som.js';
+import { ganhaEstrela } from '../historia.js';
+
+export const parque = {
+  nome: 'Cadê os cachorrinhos?', cenario: 'parque', musica: 'parque',
+  *jogar(J) {
+    const A = J.arthur, P = J.pai, H = J.hud, c = J.cen, C = J.ctl, d = (a, x, z) => hypot(a.pos.x - x, a.pos.z - z); A.b.vestir('passeio'); P.b.vestir('passeio'); A.por(0, 4.4, PI); P.por(0.5, -0.4, 0); P.base = 'parado'; J.sombra(4.4);
+    let livre = true, alvo = null; const col = [...c.col, [0.5, -0.4, 0.3]], seta = new THREE.Group(), sm = new Monte(); sm.add(geo.cone(0.11, 0.2, 4), '#ffe100', [0, 0, 0.62], [PI / 2, 0, 0], [1, 1, 0.45]); const sq = sm.fim({ emissive: '#ffb300', emissiveIntensity: 0.5, sombra: false }); seta.add(sq); J.G.add(seta);
+    J.cadaVez((dt, t) => { if (livre) J.guia(A, dt, { v: 2.5, R: c.R, col }); seta.visible = !!alvo && livre && d(A, ...alvo) > 1.1; if (alvo) { seta.position.set(A.pos.x, 0.12, A.pos.z); seta.rotation.y = atan2(alvo[0] - A.pos.x, alvo[1] - A.pos.z); sq.position.z = sin(t * 7) * 0.05; } });
+    J.sug = () => alvo && livre ? { mov: [(alvo[0] - A.pos.x), (alvo[1] - A.pos.z)].map(q => q / max(0.01, d(A, ...alvo))) } : null;
+    const segue = J.segue = () => { J.av.set(A.pos.x * 0.86, 3.0, A.pos.z + 4.3); J.al.set(A.pos.x * 0.92, 0.45, A.pos.z - 0.7); J.afov = 33; J.kc = 3.5; }; segue(); J.pv.copy(J.av); J.pl.copy(J.al); J.focoSol = A.pos; J.abre(); yield 0.5;
+    // 1. até o papai
+    J.diz('pq1'); J.lembrar('pq1'); H.dica('cima', 'Andar'); J.alvoAnel.visible = true; J.alvoAnel.position.set(0.5, 0.015, 0.45); alvo = [0.5, 0.45]; P.olha = A; yield () => d(A, 0.5, 0.45) < 0.55; H.dica(); J.alvoAnel.visible = false; alvo = null; som('plim'); livre = false; A.vel = 0; A.olha = P; A.olhaH = 1.2; A.virar(0.5, -0.4); P.tocar('acenar'); yield* J.fala('pq2'); A.olha = null; livre = true; col[col.length - 1] = [2.3, -7.4, 0.3]; { let v = 0; const sai = J.cadaVez(dt => { if (P.ir(2.3, -7.4, 1.9, dt) || (v += dt) > 12) { P.vel = 0; P.virar(0, 4); sai(); } }); }
+    // 2. ossinhos
+    const os = [[1.7, 2.6], [-1.5, 1.7], [-2.6, -1.3], [-1.0, -3.3], [0.9, -2.7], [3.2, -2.9], [2.9, 1.5], [5.7, -0.5], [-6.0, -0.6], [-3.2, 4.6]].map(([x, z]) => { const m = osso(); m.scale.setScalar(1.25); m.position.set(x, 0.4, z); J.G.add(m); return { m, x, z }; }); let n = 0; J.diz('pq3'); J.lembrar('pq3', 14); H.placar('osso', 10, 0);
+    yield (dt) => { let perto = null, D = 99; for (const o of os) { if (o.ok) continue; const q = d(A, o.x, o.z); o.m.rotation.y += dt * 2.5; o.m.position.y = 0.4 + sin(J.t * 3 + o.x) * 0.06; if (q < 0.62) { o.ok = true; n++; som('pega'); J.brilho(o.m.position, 12, '#fff1c9'); o.m.visible = false; H.placar('osso', 10, n); C.vibrar(0.3, 60); } else if (q < D) { D = q; perto = [o.x, o.z]; } } alvo = perto; return n >= 10; };
+    alvo = null; som('viva'); A.tocar('comemorar'); J.confete(A.pos.clone().setY(1), 40); H.placar();
+    // 3. moitas
+    const mo = [[-2.6, -5.6], [1.0, -6.4], [7.1, -2.6], [3.7, 3.7], [-5.3, 4.4]].map(([x, z]) => { const m = new Monte(); moita(m, 0, 0, 1.55); const o = m.fim(); o.position.set(x, 0, z); J.G.add(o); col.push([x, z, 0.5]); const p = placa('ok', C.tipo, 0.5); p.position.set(x, 1.15, z); p.visible = false; J.G.add(p); return { o, p, x, z, k: 0 }; }), dentro = ['borb', 'pretinha', 'sapo', 'peludo']; let ach = 0, ult = 0; J.lembrar('pq5', 12);
+    const mexe = J.cadaVez((dt, t) => { for (const m of mo) { m.k = max(0, m.k - dt); const s = m.fora ? 0 : max(0, sin(t * 1.6 + m.x)) ** 4 + m.k; m.o.rotation.z = sin(t * 34) * 0.07 * s; m.o.scale.y = 1 + sin(t * 27) * 0.06 * s; } if ((ult -= dt) < 0) { ult = 2.6; const v = mo.filter(m => !m.fora).sort((a, b) => d(A, a.x, a.z) - d(A, b.x, b.z))[0]; if (v && d(A, v.x, v.z) < 4) { som('folhas'); v.k = 0.6; } } });
+    yield* J.fala('pq4'); som('latido'); J.diz('pq5'); H.placar('bicho', 2, 0); J.sug0 = J.sug; J.sug = () => { const m = mo.find(q => q.p.visible); return m ? { ap: ['x'] } : J.sug0(); };
+    while (ach < 4) {
+      const m = yield () => { let perto = null, D = 99; for (const q of mo) { if (q.fora) continue; const w = d(A, q.x, q.z); q.p.visible = w < 1.35; if (w < D) { D = w; perto = q; } } alvo = [perto.x, perto.z]; H.dica(D < 1.35 ? 'ok' : null, 'Procurar'); return D < 1.35 && C.ok && perto; };
+      m.fora = true; m.p.visible = false; H.dica(); alvo = null; livre = false; A.vel = 0; A.virar(m.x, m.z); som('folhas'); J.poeira(m.o.position, 16, '#7ed05f'); let t = 0; yield dt => { t += dt; m.o.scale.y = 1 - sin(min(1, t / 0.4) * PI) * 0.35; return t > 0.4; }; const q = dentro[ach++];
+      if (q === 'borb') { const bs = Array.from({ length: 7 }, (_, i) => { const b = new THREE.Group(), cr = ['#ff8ac2', '#35a7ff', '#ffcf2e', '#ff7a4d'][i % 4]; for (const s of [-1, 1]) { const a = new THREE.Group(), w = peca(geo.esf(0.07, 10), cr, [s * 0.06, 0, 0]); w.scale.set(0.9, 0.12, 1.2); a.add(w); a.userData.s = s; b.add(a); } b.position.set(m.x, 0.5, m.z); J.G.add(b); return b; }); J.cadaVez((dt, T) => bs.forEach((b, i) => { b.children.forEach(a => a.rotation.z = a.userData.s * sin(T * 22 + i) * 0.9); b.position.x += sin(T * 1.7 + i * 2) * dt * 1.1; b.position.z += cos(T * 1.3 + i * 1.7) * dt * 1.0; b.position.y += (b.position.y < 1.4 + i * 0.2 ? 0.8 : 0) * dt + sin(T * 4 + i) * 0.003; b.rotation.y = T + i; })); A.expr = 'uau'; som('plim'); yield* J.fala('pq6'); A.expr = null; }
+      else if (q === 'sapo') { const s = sapo(); s.position.set(m.x, 0, m.z + 0.7); s.scale.setScalar(1.3); J.G.add(s); som('coaxa'); let v = 0; const dx = m.x > 0 ? -1 : 1; J.cadaVez(dt => { v += dt; if (v < 7) { const u = (v % 0.7) / 0.7; s.position.y = sin(min(1, u * 1.6) * PI) * 0.35 * (u < 0.63 ? 1 : 0); if (v > 2 && u < 0.63) { s.position.x += dx * dt * 1.2; s.rotation.y = dx * 1.2; } if (Math.random() < dt) som('coaxa'); } }); A.expr = 'uau'; yield* J.fala('pq8'); A.expr = null; }
+      else { const b = q === 'pretinha' ? J.pretinha : J.peludo; b.g.visible = true; b.pos.set(m.x, 0, m.z); b.alegre = 3; som('latido'); A.expr = 'rindo'; let v = 0; const ax = A.pos.x, az = A.pos.z, fx = m.x + (ax - m.x) * 0.55 + 0.1, fz = m.z + (az - m.z) * 0.55; yield dt => { v += dt / 0.55; b.pos.set(mist(m.x, fx, min(1, v)), sin(min(1, v) * PI) * 0.7, mist(m.z, fz, min(1, v))); b.virar(ax, az, 0.3); return v >= 1; }; b.pos.y = 0; A.tocar('carinho'); J.confete(V(fx, 0.6, fz), 26, 0.7); H.placar('bicho', 2, q === 'pretinha' ? 1 : 2); som('viva'); yield* J.fala(q === 'pretinha' ? 'pq7' : 'pq9'); A.expr = null; b.solto = true; const L = q === 'pretinha' ? 1 : -1; b.anda = J.cadaVez(dt => { if (b.solto) b.segue(A, dt, 0.8, L); }); }
+      livre = true;
+    }
+    mexe(); alvo = null; H.placar(); J.sug = J.sug0;
+    // 4. bolinha
+    livre = false; A.vel = 0; const bo = peca(geo.esf(0.075, 20), '#ff5a4d', [0, 0, 0], { roughness: 0.5 }); J.G.add(bo); bo.visible = false; yield* J.fala('pq10'); J.sug = () => ({ ap: ['x'] });
+    const seg0 = J.segue, alvoB = V(); let mz = 0; J.segue = dt => { mz += ((bo.visible ? 1 : 0) - mz) * min(1, (dt || 0) * 3); alvoB.set(mist(A.pos.x, bo.position.x, 0.5 * mz), 0.4, mist(A.pos.z, bo.position.z, 0.45 * mz)); const q = 4.3 + mz * 1.6; J.av.set(alvoB.x * 0.95, 3.0 + mz * 0.7, max(alvoB.z + q, A.pos.z + 2.6)); J.al.set(alvoB.x, 0.45, alvoB.z - 0.4); J.afov = 34; J.kc = 3; }; const pts = [[0, 1.2], [-2.2, -2.6], [2.2, 2.4], [1.2, -3.6], [-1.6, 3.0]].filter(p => d(A, ...p) > 2.6 && d(A, ...p) < 9);
+    for (let k = 0; k < 3; k++) {
+      const [bx, bz] = pts[k % pts.length]; if (k) J.diz('pq11'); H.dica('ok', 'Jogar a bolinha'); A.virar(bx, bz); C.limpa(); yield () => C.ok; H.dica(); let foi = false; A.aoEvento = e => e === 'pular' && (foi = true); A.tocar('lancar'); yield () => foi || !A.ocupado(); som('pular'); A.aoEvento = null; const de = A.pos.clone().add(V(0, 1.05, 0)); bo.visible = true; J.pretinha.solto = J.peludo.solto = false; let t = 0, dono = null; som('latido');
+      yield dt => { t += dt; const u = min(1, t / 0.95), w = min(1, max(0, t - 0.95) / 0.5); bo.position.set(mist(de.x, bx, u), u < 1 ? mist(de.y, 0.075, u) + sin(u * PI) * 1.1 : 0.075 + sin(w * PI) * 0.35, mist(de.z, bz, u)); for (const b of [J.pretinha, J.peludo]) if (t > 0.25 && b.ir(bx + (b === J.peludo ? 0.16 : 0), bz, b === J.pretinha ? 3.5 : 3.1, dt, 0.22) && t > 1.45) dono ||= b; return dono || t > 7; }; dono ||= J.pretinha; som('pega'); const boca = J.cadaVez(() => { const f = dono.g.rotation.y; bo.position.set(dono.pos.x + sin(f) * 0.32, 0.36, dono.pos.z + cos(f) * 0.32); });
+      const fx = A.pos.x + sin(A.g.rotation.y) * 0.75, fz = A.pos.z + cos(A.g.rotation.y) * 0.75; t = 0; yield dt => { t += dt; const o = dono === J.pretinha ? J.peludo : J.pretinha; o.ir(fx + 0.45, fz + 0.2, 3, dt, 0.2); return dono.ir(fx, fz, 3, dt, 0.12) || t > 6; }; boca(); bo.visible = false; dono.vel = 0; dono.virar(A.pos.x, A.pos.z); dono.alegre = 1.2; som('latido'); A.tocar('carinho'); yield 1.1;
+    }
+    J.segue = seg0;
+    // pega-pega
+    const cs = [J.pretinha, J.peludo]; let pg = 0, sem = 0; J.sug = J.sug0; J.diz('pq14'); J.lembrar('pq14', 10); H.placar('bicho', 4); som('latido'); for (const b of cs) { b.foge = 1.6; b.alegre = 0; } livre = true;
+    yield dt => {
+      sem += dt; let D = 99; for (const b of cs) {
+        b.foge -= dt; const dx = b.pos.x - A.pos.x, dz = b.pos.z - A.pos.z, q = max(0.01, hypot(dx, dz)), r = hypot(b.pos.x, b.pos.z); if (b.foge <= 0 && q < 0.7) { pg++; sem = 0; H.placar('bicho', 4, pg); som('latido'); som('plim'); H.grande('Pegou!'); J.confete(b.pos.clone().setY(0.5), 26, 0.7); C.vibrar(0.4, 90); b.foge = 1.5; }
+        if (b.foge > 0 || q < 1.9) { const k = max(0, r - 5) * 1.3, w = sin(J.t * 1.7 + (b === cs[0] ? 0 : 2)) * 0.6; let ux = dx / q - b.pos.x / max(1, r) * k - dz / q * w, uz = dz / q - b.pos.z / max(1, r) * k + dx / q * w; for (const [cx, cz, cr] of col) { const ax = b.pos.x - cx, az = b.pos.z - cz, l = hypot(ax, az); if (l < cr + 0.5) { ux += ax / l * 1.6; uz += az / l * 1.6; } } const l = max(0.01, hypot(ux, uz)); b.alegre = 0; b.ir(b.pos.x + ux / l * 2, b.pos.z + uz / l * 2, b.foge > 0 ? 3.4 : sem > 9 ? 1.2 : 1.9, dt); } else { b.vel = 0; b.virar(A.pos.x, A.pos.z, 0.15); b.alegre = 1; }
+        if (q < D) { D = q; alvo = [b.pos.x, b.pos.z]; }
+      } return pg >= 4;
+    }; alvo = null; H.placar(); J.lembrar(null); som('viva'); A.vel = 0; livre = false; A.tocar('comemorar'); yield 1.4;
+    // 5. a estrela enterrada
+    const ex = A.pos.x > 0 ? -0.9 : 0.9, ez = -4.6; som('latido'); let t = 0; livre = true; J.diz('pq12'); J.lembrar('pq12', 9); const E = J.estr; E.position.set(ex, -0.3, ez); E.scale.setScalar(1); const mt = peca(geo.esf(0.34, 16), '#a8764a', [ex, -0.02, ez]); mt.scale.y = 0.01; J.G.add(mt); alvo = [ex, ez]; J.sug = J.sug0; let sub = 0;
+    yield dt => { t += dt; const ch = J.pretinha.ir(ex - 0.42, ez, 3.4, dt, 0.1), c2 = J.peludo.ir(ex + 0.42, ez, 3.1, dt, 0.1); for (const [b, k, s] of [[J.pretinha, ch, 1], [J.peludo, c2, -1]]) if (k) { b.g.rotation.y = s * PI / 2; b.estado = 'cavar'; if (Math.random() < dt * 9) { som('cavar'); J.poeira(V(ex, 0.1, ez), 5, '#a8764a'); } mt.scale.y = min(0.42, mt.scale.y + dt * 0.12); sub = min(1, sub + dt * 0.25); } E.visible = sub > 0.4; E.position.y = mist(-0.3, 0.75, suave((sub - 0.4) / 0.6)); if (sub >= 1 && !mt.ja) { mt.ja = 1; J.pretinha.estado = J.peludo.estado = 'parado'; som('estrela'); J.diz('pq13'); } return sub >= 1 && d(A, ex, ez) < 0.95; };
+    livre = false; alvo = null; J.pretinha.estado = J.peludo.estado = 'sentado'; J.pretinha.vel = J.peludo.vel = 0; J.focoSol = null; yield* ganhaEstrela(J);
+  },
+};

@@ -1,0 +1,17 @@
+{
+  "name": "jogo-do-arthur",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --loader:.woff2=dataurl --outfile=jogo.js",
+    "dev": "esbuild src/main.js --bundle --sourcemap=inline --format=iife --loader:.woff2=dataurl --outfile=jogo.js --servedir=. --serve=8123",
+    "vozes": "node vozes.mjs && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

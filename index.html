@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arthur e a Taça das Seis Estrelas</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#62b8ea;font-family:"Baloo 2","Arial Rounded MT Bold",sans-serif;color:#17171b;user-select:none;-webkit-user-select:none}
+#tela{background:#000;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.some{display:none!important}
+.contorno{color:#fff;-webkit-text-stroke:.13em #17171b;paint-order:stroke fill;font-weight:800;line-height:.95}
+/* legenda da narração */
+#legenda{position:fixed;left:50%;bottom:max(28px,3.6vh);transform:translate(-50%,20px);max-width:min(900px,88vw);background:#fff;border:4px solid #17171b;border-radius:26px;padding:16px 28px 13px;font-size:clamp(20px,2.7vw,34px);line-height:1.18;font-weight:600;text-align:center;opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;text-wrap:balance}
+#legenda.on{opacity:1;transform:translate(-50%,0)}
+#legenda b{position:absolute;left:26px;top:-22px;background:#ffd60a;border:4px solid #17171b;border-radius:14px;padding:3px 13px 0;font-size:.66em;line-height:1.3;font-weight:800}
+#legenda b:empty{display:none}
+/* o que apertar */
+#dica{position:fixed;left:50%;bottom:max(150px,19vh);transform:translateX(-50%);display:flex;align-items:center;gap:14px;font-size:clamp(24px,3vw,40px);pointer-events:none}
+#dica.lado{left:74vw}
+#dica img{width:clamp(66px,8vw,104px);animation:pulsa .8s ease-in-out infinite alternate}
+@keyframes pulsa{from{transform:scale(.9)}to{transform:scale(1.08)}}
+#placar{position:fixed;top:22px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fff;border:4px solid #17171b;border-radius:22px;padding:8px 14px}
+#placar svg{width:clamp(24px,3.4vw,40px);height:clamp(24px,3.4vw,40px);opacity:.2;filter:grayscale(1)}
+#placar svg.on{opacity:1;filter:none;animation:pula .4s}
+@keyframes pula{0%{transform:scale(.3)}60%{transform:scale(1.4)}100%{transform:scale(1)}}
+#medidor{position:fixed;top:clamp(76px,11.5vh,104px);left:50%;transform:translateX(-50%);width:min(520px,62vw);height:42px;border:5px solid #17171b;border-radius:24px;background:#fff;overflow:hidden}
+#medidor i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:#ff5a4d}
+#grande{position:fixed;left:0;right:0;top:13vh;text-align:center;font-size:clamp(60px,10.5vw,150px);pointer-events:none;opacity:0;color:#ffd60a}
+#grande.lado{left:52vw;top:9vh;font-size:clamp(46px,7.4vw,108px)}
+#grande.baixo{top:60vh;font-size:clamp(54px,8.6vw,124px)}
+#grande.on{animation:estouro 1.25s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes estouro{0%{opacity:0;transform:scale(.2) rotate(-8deg)}22%{opacity:1;transform:scale(1.08) rotate(-3deg)}34%,78%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:scale(1.1) rotate(-3deg)}}
+#placa{position:fixed;left:0;right:0;top:13.5vh;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
+#placa.on{opacity:1}
+#placa h2{font-size:clamp(46px,7.6vw,110px)}
+#titulo{position:fixed;left:0;right:0;top:7vh;text-align:center;pointer-events:none}
+#titulo h1{font-size:clamp(88px,17vw,250px);color:#ffd60a;letter-spacing:-.02em;line-height:.8}
+#titulo p{font-size:clamp(28px,4.6vw,66px);margin-top:.28em}
+#menu{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);display:grid;gap:12px;justify-items:stretch;min-width:min(400px,80vw)}
+@media (min-aspect-ratio:5/4){#menu:not(.meio){left:75%;bottom:13vh}}
+#menu.meio{bottom:auto;top:50%;transform:translate(-50%,-50%)}
+#menu button{font-weight:800;font-size:clamp(24px,2.9vw,38px);line-height:1;padding:17px 30px 13px;border-radius:22px;background:#fff;border:5px solid #17171b;transition:transform .12s}
+#menu button.on{background:#ffd60a;transform:translateY(-4px) scale(1.04);box-shadow:0 6px 0 #17171b}
+#veu{position:fixed;inset:0;background:rgba(23,23,27,.55)}
+#iris{position:fixed;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 220vmax #17171b;pointer-events:none}
+#aviso{position:fixed;right:20px;top:20px;background:#fff;border:4px solid #17171b;border-radius:18px;padding:9px 16px 6px;font-weight:800;font-size:20px}
+#ritmo{position:fixed;left:0;bottom:max(20px,3vh);width:100%;height:150px;pointer-events:none}
+#fim{position:fixed;inset:auto 0 4vh 0;display:grid;place-content:center;text-align:center;pointer-events:none}
+#fim h2{font-size:clamp(90px,15vw,220px);line-height:1;color:#ffd60a}
+/* vestiário (brincar livre) */
+.hud{position:fixed}
+#topo{left:36px;top:26px}
+#nome{font-size:clamp(52px,8vw,104px);line-height:.86;font-weight:800;color:#fff;letter-spacing:-.02em;-webkit-text-stroke:12px #17171b;paint-order:stroke fill;padding-top:.12em}
+#quem{display:flex;gap:8px;margin-top:14px}
+#quem button,#roupas button{font-weight:800;font-size:19px;line-height:1;padding:12px 18px 10px;border-radius:14px;background:#fff;border:3px solid #17171b;transition:transform .15s,background .15s}
+#quem button.on,#roupas button.on{background:#ffd60a;transform:translateY(-4px);box-shadow:0 4px 0 #17171b}
+#roupas{left:36px;bottom:30px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 360px)}
+#roupas button{display:flex;align-items:center;gap:10px;padding-left:12px}
+#roupas i{width:22px;height:22px;border-radius:7px;border:2.5px solid #17171b;margin-top:-3px}
+#botoes{right:36px;bottom:30px;display:grid;gap:5px;justify-items:end;font-weight:600;font-size:18px}
+#botoes div{display:flex;align-items:center;gap:10px}
+#botoes b{min-width:38px;height:38px;padding:3px 8px 0;border-radius:19px;background:#17171b;color:#fff;display:grid;place-items:center;font-size:18px;font-weight:800;line-height:1}
+#botoes b span{display:none}
+[data-controle=ps] .p,[data-controle=xbox] .x,[data-controle=teclado] .t{display:inline!important}
+#carrega{position:fixed;inset:0;background:#ffd60a;display:grid;place-content:center;justify-items:center;gap:18px;font-weight:800;font-size:clamp(30px,5vw,60px);text-align:center;padding:20px}
+#barra{width:min(420px,70vw);height:26px;border:5px solid #17171b;border-radius:16px;background:#fff;overflow:hidden}
+#barra i{display:block;height:100%;width:3%;background:#1c86d1;transition:width .2s}
+@media(max-width:960px){#topo{left:20px;top:16px}#roupas{left:20px;right:20px;bottom:18px;max-width:none}#roupas button,#quem button{font-size:16px;padding:10px 12px 8px}#botoes{right:16px;bottom:auto;top:18px;font-size:14px;gap:3px}#botoes b{height:32px;min-width:32px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){#dica img{animation:none}}
+</style>
+</head>
+<body data-controle="teclado">
+<canvas id="tela"></canvas>
+<div id="titulo" class="some"><h1 class="contorno">Arthur</h1><p class="contorno">e a Taça das Seis Estrelas</p></div>
+<div id="placa"><h2 class="contorno"></h2></div>
+<div id="placar" class="some"></div>
+<div id="medidor" class="some"><i></i></div>
+<canvas id="ritmo" class="some"></canvas>
+<div id="grande" class="contorno"></div>
+<div id="dica" class="some"><img alt=""><span class="contorno"></span></div>
+<div id="fim" class="some"><h2 class="contorno">Fim!</h2></div>
+<div id="legenda" aria-live="polite"><b></b><span></span></div>
+<div id="livre" class="some">
+<div id="topo" class="hud"><h1 id="nome">Arthur</h1><div id="quem"><button data-q="arthur" class="on">Arthur</button><button data-q="pai">Pai</button></div></div>
+<div id="roupas" class="hud" aria-label="Roupas"></div>
+<div id="botoes" class="hud">
+<div><span id="g1"></span><b><span class="p">□</span><span class="x">X</span><span class="t">J</span></b></div>
+<div><span id="g2"></span><b><span class="p">△</span><span class="x">Y</span><span class="t">K</span></b></div>
+<div>Joinha<b><span class="p">○</span><span class="x">B</span><span class="t">L</span></b></div>
+<div>Pular<b><span class="p">✕</span><span class="x">A</span><span class="t">Espaço</span></b></div>
+<div>Trocar de personagem<b><span class="p">L1</span><span class="x">LB</span><span class="t">Q</span></b></div>
+<div>Trocar de roupa<b><span class="p">◀ ▶</span><span class="x">◀ ▶</span><span class="t">X</span></b></div>
+<div>Sair<b><span class="p">Options</span><span class="x">Menu</span><span class="t">Esc</span></b></div>
+</div></div>
+<div id="iris"></div>
+<div id="veu" class="some"></div>
+<div id="menu" class="some"></div>
+<div id="aviso" class="some">Clique na tela para ligar o som</div>
+<div id="carrega"><p>Chamando a turma…</p><div id="barra"><i></i></div></div>
+<script src="jogo.js"></script>
+</body>
+</html>
